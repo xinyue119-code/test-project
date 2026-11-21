@@ -197,7 +197,7 @@ function rowCard(e, extra = '', snippet = false) {
   const th = e.photos?.[0]?.thumb;
   return `
     <div class="card row-card">
-      <span class="thumb-wrap ${typeOf(e.type).cls}">${th ? `<img class="thumb" src="${urlFor(th)}" alt="" loading="lazy">` : '<img class="thumb thumb-empty" src="icons/icon.svg" alt="">'}</span>
+      <span class="thumb-wrap ${typeOf(e.type).cls}">${th ? `<img class="thumb" src="${urlFor(th)}" alt="" loading="lazy">` : '<span class="thumb thumb-empty"></span>'}</span>
       <div class="row-body">
         <div class="row-name">${esc(nameOf(e))}</div>
         <div class="row-meta">${catTag(e.category)}${typeTag(e.type)}${e.rating ? stars(e.rating, 'sm') : ''}</div>
