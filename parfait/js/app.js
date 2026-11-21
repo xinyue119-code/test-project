@@ -1,4 +1,5 @@
 import { db } from './db.js';
+import { photoTakenAt } from './exif.js';
 
 /* ================= 常量 & 工具 ================= */
 const TYPES = {
@@ -531,11 +532,19 @@ async function viewForm(id, dateParam) {
     st.busy += files.length;
     drawPhotos();
     for (const f of files) {
-      try { st.photos.push(await compressPhoto(f)); } catch (err) { toast(err.message); }
-      st.busy--;
-      drawPhotos();
+      const taken = isNew ? await photoTakenAt(f) : null; // 压缩前读，压缩后信息就没了
+      try { st.photos.push(await compressPhoto(f)); } catch (err) { toast(err.message); continue; }
+      finally { st.busy--; drawPhotos(); }
+      if (taken && (!st.photoTime || taken < st.photoTime)) st.photoTime = taken;
+    }
+    // 新记录、时间没手动改过 → 用最早那张照片的拍摄时间
+    const dtIn = form.datetime;
+    if (st.photoTime && !st.timeTouched && dtIn.value !== st.photoTime) {
+      dtIn.value = st.photoTime;
+      toast(`已按照片拍摄时间填入 ${fmtShort(st.photoTime)}`);
     }
   });
+  ['input', 'change'].forEach((t) => form.datetime.addEventListener(t, () => { st.timeTouched = true; }));
   drawPhotos();
 
   // 分类

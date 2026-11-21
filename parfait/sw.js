@@ -1,11 +1,12 @@
 // 离线缓存：先用缓存秒开，同时在后台更新（下次打开即为新版本）
-const CACHE = 'parfait-v5';
+const CACHE = 'parfait-v6';
 const ASSETS = [
   './',
   './index.html',
   './css/app.css',
   './js/app.js',
   './js/db.js',
+  './js/exif.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
