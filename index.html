@@ -60,6 +60,8 @@
   header.top{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:14px;}
   header.top h1{font-family:var(--font-display); font-weight:700; font-size:1.4rem; margin:0; display:flex; align-items:baseline; gap:10px; text-wrap:balance;}
   header.top h1 .sub{font-family:var(--font-body); font-size:0.72rem; font-weight:400; color:var(--text-dim); letter-spacing:0.02em;}
+  .app-link{display:inline-block; font-size:0.8rem; padding:6px 12px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--accent); text-decoration:none;}
+  .app-link:hover{background:var(--accent-dim);}
   .countdown{font-size:0.85rem; color:var(--text-dim); display:flex; align-items:center; gap:10px;}
   .countdown b{font-family:var(--font-mono); font-variant-numeric:tabular-nums; color:var(--accent); font-size:1.1rem; font-weight:600;}
   .icon-btn{
@@ -215,6 +217,7 @@
 
   <header class="top">
     <h1>📘 簿记1级学习规划器 <span class="sub">TAC 合格テキスト／合格トレーニング</span></h1>
+    <a class="app-link" href="shukatsu/">就活ノート →</a>
     <div class="countdown" id="countdownBox"></div>
   </header>
 

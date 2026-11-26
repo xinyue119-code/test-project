@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>就活ノート</title>
+<meta name="theme-color" content="#f6f4ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="就活ノート">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --surface-2:#eeebe3; --line:#e0dbd0;
+  --fg:#1d2433; --muted:#6f7480; --accent:#23406b; --accent-soft:#e2e8f2; --on-accent:#ffffff;
+  --gold:#9a6b14; --gold-soft:#f6ecd6; --red:#b3322b; --red-soft:#f8e3e1; --ok:#2f7a55; --ok-soft:#e0f0e7;
+  --f:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14171d; --surface:#1d2129; --surface-2:#272c36; --line:#343a46;
+  --fg:#eceef2; --muted:#9aa1ad; --accent:#9db8e4; --accent-soft:#25324a; --on-accent:#0f1a2c;
+  --gold:#e0b45c; --gold-soft:#3a2f1a; --red:#f08a82; --red-soft:#43231f; --ok:#6cc39a; --ok-soft:#1d3a2c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14171d; --surface:#1d2129; --surface-2:#272c36; --line:#343a46;
+  --fg:#eceef2; --muted:#9aa1ad; --accent:#9db8e4; --accent-soft:#25324a; --on-accent:#0f1a2c;
+  --gold:#e0b45c; --gold-soft:#3a2f1a; --red:#f08a82; --red-soft:#43231f; --ok:#6cc39a; --ok-soft:#1d3a2c; color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f);font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 84px)}
+h1{font-size:20px;font-weight:600;margin:4px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin:18px 0 6px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:400;cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--red)}
+.btn.round{width:38px;height:38px;padding:0;font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.stat{background:var(--surface-2);border-radius:10px;padding:6px 4px;text-align:center}
+.stat b{display:block;font-size:19px;font-weight:600} .stat span{font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card .name{font-weight:600}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.gold{background:var(--gold-soft);color:var(--gold)} .pill.red{background:var(--red-soft);color:var(--red)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.gray{background:var(--surface-2);color:var(--muted)}
+.rank{font-size:12px;font-weight:600;color:var(--gold);margin-right:4px}
+.soon{color:var(--red)}
+.empty{text-align:center;color:var(--muted);padding:40px 12px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{flex:1;max-width:180px;background:none;border:0;padding:10px 0 8px;color:var(--muted);font-size:12px;cursor:pointer}
+.tabs button.on{color:var(--accent);font-weight:600}
+.tabs svg{display:block;margin:0 auto 2px;width:22px;height:22px}
+.back{background:none;border:0;padding:4px 0;color:var(--accent);cursor:pointer;font-size:15px}
+.bar{display:flex;gap:3px;margin:10px 0 2px}
+.bar span{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.bar span.done{background:var(--ok)} .bar span.now{background:var(--gold)}
+.barlbl{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:4px 12px;margin-bottom:10px}
+.li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li .grow{flex:1;min-width:0}
+.check{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);flex:none;cursor:pointer;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--on-accent)}
+.check.on{background:var(--ok);border-color:var(--ok)}
+.li.done .grow{color:var(--muted);text-decoration:line-through}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.links a{color:var(--accent);margin-right:14px;text-decoration:none}
+textarea.memo{width:100%;min-height:120px;border:0;background:transparent;resize:vertical;padding:8px 0;outline:none}
+.day{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 4px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.sheet h3{margin:0 0 10px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.f{display:block;margin-bottom:10px} .f > span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.f input,.f select,.f textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 10px;min-height:42px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.err{color:var(--red);font-size:13px;min-height:1em}
+.login{text-align:center;padding-top:60px}
+.login img{width:84px;height:84px;border-radius:20px}
+.login input{display:block;width:100%;max-width:320px;margin:8px auto;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px}
+.hbar{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
+.hbar .lbl{width:72px;flex:none;color:var(--muted)} .hbar .track{flex:1;background:var(--surface-2);border-radius:4px;height:16px;overflow:hidden}
+.hbar .fill{height:100%;background:var(--accent);border-radius:4px} .hbar .n{width:28px;text-align:right}
+.calsel{display:flex;gap:6px;margin-top:6px}.calsel select,.calsel input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 8px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:7px 14px;border-radius:999px;font-size:13px;z-index:20}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs" hidden></nav>
+<script>
+/* ---------- 定数 ---------- */
+const STAGES=["気になる","エントリー","説明会","ES","適性検査","一次面接","二次面接","最終面接","内定"];
+const ENDS={ng:"お見送り",decline:"辞退",accept:"内定承諾"};
+const VIAS=["マイナビ","リクナビ","ONE CAREER","企業HP","学校・キャリアセンター","合同説明会","エージェント","その他"];
+const INDS_BASE=["ホテル","旅行","航空","ブライダル","観光・レジャー","不動産","商社","小売","IT","メーカー"];
+const KINDS=["説明会","締切","面接","テスト","その他"];
+const KIND_CLS={"説明会":"","締切":"red","面接":"gold","テスト":"","その他":"gray"};
+const WAIT_DAYS=5;
+const TABS=[["list","一覧",'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],
+  ["plan","予定",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'],
+  ["stats","振り返り",'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']];
+const DEMO=new URLSearchParams(location.search).has("demo");
+
+/* ---------- 状態 ---------- */
+const S={tab:"list",filter:"active",open:null,jobs:[],loaded:false,user:null};
+try{const t=localStorage.getItem("sk-tab");if(TABS.some(x=>x[0]===t))S.tab=t;const f=localStorage.getItem("sk-filter");if(f)S.filter=f}catch(_){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const WD="日月火水木金土";
+function fmtDay(s){if(!s)return"";const d=new Date(s+"T00:00");return`${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`}
+function daysFrom(s){return Math.round((new Date(s+"T00:00")-new Date(today()+"T00:00"))/864e5)}
+function relDay(s){const n=daysFrom(s);return n===0?"今日":n===1?"明日":n===-1?"昨日":n>1?`あと${n}日`:`${-n}日前`}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1600)}
+
+/* ---------- データ ---------- */
+let db=null;
+async function save(job){job.updated=Date.now();
+  if(DEMO){const i=S.jobs.findIndex(j=>j.id===job.id);if(i<0)S.jobs.push(job);else S.jobs[i]=job;render();return}
+  const {id,...data}=job;await db.collection("sk_jobs").doc(id).set(data)}
+async function removeJob(id){if(DEMO){S.jobs=S.jobs.filter(j=>j.id!==id);render();return}
+  await db.collection("sk_jobs").doc(id).delete()}
+const getJob=id=>S.jobs.find(j=>j.id===id);
+const isEnded=j=>!!j.end;
+const stageIdx=j=>Math.max(0,STAGES.indexOf(j.stage));
+function nextEvent(j){return (j.events||[]).filter(e=>!e.done).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")))[0]}
+function lastTouch(j){const l=(j.log||[]).map(x=>x.d).sort();return l[l.length-1]||ymd(new Date(j.created||Date.now()))}
+function waiting(j){return !isEnded(j)&&stageIdx(j)>=3&&j.stage!=="内定"&&!nextEvent(j)&&daysFrom(lastTouch(j))<=-WAIT_DAYS}
+function statusPill(j){
+  if(j.end==="ng")return'<span class="pill gray">お見送り</span>';
+  if(j.end==="decline")return'<span class="pill gray">辞退</span>';
+  if(j.end==="accept")return'<span class="pill ok">内定承諾</span>';
+  if(j.stage==="内定")return'<span class="pill ok">内定</span>';
+  const cls=/面接/.test(j.stage)?"gold":j.stage==="気になる"?"gray":"";
+  return`<span class="pill ${cls}">${esc(j.stage)}</span>`}
+function addLog(j,text){(j.log=j.log||[]).push({d:today(),text})}
+
+/* ---------- 描画 ---------- */
+function renderTabs(){const t=$("#tabs");t.hidden=false;
+  t.innerHTML=TABS.map(([k,l,ic])=>`<button data-tab="${k}" class="${S.tab===k&&!S.open?"on":""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>${l}</button>`).join("")}
+function render(){
+  if(!S.user&&!DEMO)return;
+  if(!S.loaded){$("#app").innerHTML='<div class="empty">読み込み中…</div>';return}
+  renderTabs();
+  if(S.open&&getJob(S.open))return renderDetail(getJob(S.open));
+  S.open=null;
+  ({list:renderList,plan:renderPlan,stats:renderStats})[S.tab]()}
+
+const FILTERS=[["active","選考中"],["want","気になる"],["offer","内定"],["ended","終了"],["all","全部"]];
+function filterJob(j,f){
+  if(f==="all")return true;if(f==="ended")return isEnded(j)&&j.end!=="accept";
+  if(f==="offer")return j.stage==="内定"||j.end==="accept";
+  if(isEnded(j))return false;
+  if(f==="want")return j.stage==="気になる";
+  return j.stage!=="気になる"&&j.stage!=="内定"}
+function renderList(){
+  const J=S.jobs;
+  const n={all:J.filter(j=>j.stage!=="気になる").length,act:J.filter(j=>filterJob(j,"active")).length,off:J.filter(j=>filterJob(j,"offer")).length,end:J.filter(j=>filterJob(j,"ended")).length};
+  const list=J.filter(j=>filterJob(j,S.filter)).sort((a,b)=>{
+    const ea=nextEvent(a),eb=nextEvent(b);
+    if(ea&&eb)return(ea.date+(ea.time||"")).localeCompare(eb.date+(eb.time||""));
+    if(ea)return-1;if(eb)return 1;return(b.updated||0)-(a.updated||0)});
+  $("#app").innerHTML=`<h1>応募一覧<button class="btn round primary" data-act="new" aria-label="追加">+</button></h1>
+  <div class="stats"><div class="stat"><b>${n.all}</b><span>エントリー</span></div><div class="stat"><b>${n.act}</b><span>選考中</span></div><div class="stat"><b>${n.off}</b><span>内定</span></div><div class="stat"><b>${n.end}</b><span>終了</span></div></div>
+  <div class="chips">${FILTERS.map(([k,l])=>`<button class="chip ${S.filter===k?"on":""}" data-filter="${k}">${l}</button>`).join("")}</div>
+  ${list.length?list.map(cardHTML).join(""):`<div class="empty">${J.length?"ここには何もありません":"右上の＋から最初の会社を追加"}</div>`}`}
+function cardHTML(j){
+  const e=nextEvent(j);let line="";
+  if(e){const d=daysFrom(e.date);line=`<div class="small ${d<=1?"soon":"muted"}">${esc(e.kind)}：${fmtDay(e.date)}${e.time?" "+esc(e.time):""}${e.title?" "+esc(e.title):""}（${relDay(e.date)}）</div>`}
+  else if(waiting(j))line=`<div class="small muted">返信待ち ${-daysFrom(lastTouch(j))}日</div>`;
+  const sub=[j.ind,j.job,j.place,j.via].filter(Boolean).map(esc).join(" · ");
+  return`<div class="card" data-open="${j.id}"><div class="top"><div class="name">${j.rank?`<span class="rank">${esc(j.rank)}</span>`:""}${esc(j.name)}</div>${statusPill(j)}</div>${sub?`<div class="small muted">${sub}</div>`:""}${line}</div>`}
+
+function renderDetail(j){
+  const si=stageIdx(j);
+  const ev=(j.events||[]).slice().sort((a,b)=>(a.done-b.done)||(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));
+  const log=(j.log||[]).slice().reverse();
+  const links=[j.url&&`<a href="${esc(j.url)}" target="_blank" rel="noopener">求人ページ ↗</a>`,j.mypage&&`<a href="${esc(j.mypage)}" target="_blank" rel="noopener">マイページ ↗</a>`].filter(Boolean).join("");
+  const nextLbl=si<STAGES.length-1?STAGES[si+1]:null;
+  $("#app").innerHTML=`<button class="back" data-act="back">‹ 一覧</button>
+  <h1 style="margin-bottom:2px"><span>${j.rank?`<span class="rank">${esc(j.rank)}</span>`:""}${esc(j.name)}</span><button class="btn" data-act="edit">編集</button></h1>
+  <div class="small muted">${[j.ind,j.job,j.place,j.via].filter(Boolean).map(esc).join(" · ")||"&nbsp;"}</div>
+  <div class="bar">${STAGES.slice(1).map((s,i)=>`<span class="${i+1<si||(i+1===si&&s==="内定")?"done":i+1===si?"now":""}"></span>`).join("")}</div>
+  <div class="barlbl"><span>エントリー</span><span>ES</span><span>面接</span><span>内定</span></div>
+  <div style="margin:8px 0">${statusPill(j)}</div>
+  <div class="row-actions">
+    ${isEnded(j)?`<button class="btn" data-act="reopen">選考中に戻す</button>`:
+      j.stage==="内定"?`<button class="btn primary" data-act="end" data-v="accept">承諾した</button><button class="btn" data-act="end" data-v="decline">辞退した</button>`:
+      `<button class="btn primary" data-act="advance">${esc(nextLbl)}へ進む</button><button class="btn" data-act="end" data-v="ng">お見送り</button><button class="btn" data-act="end" data-v="decline">辞退</button>`}
+  </div>
+  ${links||j.loginId?`<div class="box" style="padding:10px 12px"><div class="links">${links}</div>${j.loginId?`<div class="small muted" style="margin-top:4px">ログインID：<span style="user-select:all">${esc(j.loginId)}</span></div>`:""}</div>`:""}
+  <h2 style="display:flex;justify-content:space-between;align-items:center">予定<button class="btn small" data-act="ev-new" style="padding:3px 12px">＋ 追加</button></h2>
+  <div class="box">${ev.length?ev.map(e=>eventLi(j,e)).join(""):'<div class="li muted small">説明会・締切・面接の日程を入れておくと「予定」に出ます</div>'}</div>
+  <h2>面接メモ</h2>
+  <div class="box"><textarea class="memo" id="memo" placeholder="聞かれたこと、答えたこと、逆質問、雰囲気など">${esc(j.memo)}</textarea></div>
+  <h2>履歴</h2>
+  <div class="box">${log.length?log.map(l=>`<div class="li small"><span class="muted" style="width:78px;flex:none">${fmtDay(l.d)}</span><span class="grow">${esc(l.text)}</span></div>`).join(""):'<div class="li muted small">まだありません</div>'}</div>`;
+  window.scrollTo(0,0)}
+function eventLi(j,e,showName){
+  return`<div class="li ${e.done?"done":""}"><button class="check ${e.done?"on":""}" data-ev-toggle="${j.id}|${e.id}" aria-label="完了">${e.done?"✓":""}</button>
+  <div class="grow" data-ev-edit="${j.id}|${e.id}" style="cursor:pointer"><span class="pill ${KIND_CLS[e.kind]||""}">${esc(e.kind)}</span> ${showName?`<b style="font-weight:600">${esc(j.name)}</b> `:""}${esc(e.title)}
+  <div class="small muted">${fmtDay(e.date)}${e.time?" "+esc(e.time):""}${e.where?" · "+esc(e.where):""}${showName?"":` · ${relDay(e.date)}`}</div></div></div>`}
+
+function renderPlan(){
+  const all=[];S.jobs.filter(j=>!isEnded(j)).forEach(j=>(j.events||[]).filter(e=>!e.done).forEach(e=>all.push([j,e])));
+  all.sort((a,b)=>(a[1].date+(a[1].time||"")).localeCompare(b[1].date+(b[1].time||"")));
+  const t=today(),past=all.filter(x=>x[1].date<t),fut=all.filter(x=>x[1].date>=t);
+  const groups={};fut.forEach(x=>(groups[x[1].date]=groups[x[1].date]||[]).push(x));
+  const wait=S.jobs.filter(waiting).sort((a,b)=>lastTouch(a).localeCompare(lastTouch(b)));
+  let h=`<h1>予定</h1>`+calBox();
+  if(C.auto||(C.st==="idle"&&!C.err&&calToken()&&Date.now()-C.at>5*60e3)){C.auto=false;setTimeout(calFetch)}
+  if(past.length)h+=`<div class="day soon">過ぎたもの（済んだらチェック）</div><div class="box">${past.map(([j,e])=>eventLi(j,e,true)).join("")}</div>`;
+  h+=Object.keys(groups).length?Object.entries(groups).map(([d,xs])=>`<div class="day">${relDay(d)==="今日"||relDay(d)==="明日"?relDay(d)+" ":""}${fmtDay(d)}</div><div class="box">${xs.map(([j,e])=>eventLi(j,e,true)).join("")}</div>`).join(""):`<div class="empty">これからの予定はありません</div>`;
+  if(wait.length)h+=`<div class="day">${WAIT_DAYS}日以上返信がない</div><div class="box">${wait.map(j=>`<div class="li" data-open="${j.id}" style="cursor:pointer"><div class="grow"><b style="font-weight:600">${esc(j.name)}</b> <span class="small muted">${esc(j.stage)} · 最後の動き ${fmtDay(lastTouch(j))}（${-daysFrom(lastTouch(j))}日前）</span></div></div>`).join("")}</div>`;
+  $("#app").innerHTML=h}
+
+function renderStats(){
+  const J=S.jobs.filter(j=>j.stage!=="気になる"||j.maxStage>0);
+  const reach=STAGES.slice(1).map((s,i)=>[s,J.filter(j=>(j.maxStage??stageIdx(j))>=i+1).length]);
+  const max=Math.max(1,...reach.map(r=>r[1]));
+  const byVia={};J.forEach(j=>{const v=j.via||"未設定";byVia[v]=byVia[v]||[0,0];byVia[v][0]++;if((j.maxStage??stageIdx(j))>=5)byVia[v][1]++});
+  const byInd={};J.forEach(j=>{const v=j.ind||"未設定";byInd[v]=byInd[v]||[0,0];byInd[v][0]++;if((j.maxStage??stageIdx(j))>=5)byInd[v][1]++});
+  const ng=J.filter(j=>j.end==="ng");const ngAt={};ng.forEach(j=>{ngAt[j.stage]=(ngAt[j.stage]||0)+1});
+  $("#app").innerHTML=`<h1>振り返り</h1>
+  ${J.length?`<h2>どこまで進んだか（${J.length}社）</h2><div class="box" style="padding:10px 12px">${reach.map(([s,n])=>`<div class="hbar"><span class="lbl">${s}</span><span class="track"><span class="fill" style="display:block;width:${n/max*100}%"></span></span><span class="n">${n}</span></div>`).join("")}</div>
+  <h2>媒体別（応募数 / 面接まで進んだ数）</h2><div class="box">${Object.entries(byVia).sort((a,b)=>b[1][0]-a[1][0]).map(([v,[a,b]])=>`<div class="li small"><span class="grow">${esc(v)}</span><span>${a} / ${b}</span></div>`).join("")}</div>
+  <h2>業界別（応募数 / 面接まで進んだ数）</h2><div class="box">${Object.entries(byInd).sort((a,b)=>b[1][0]-a[1][0]).map(([v,[a,b]])=>`<div class="li small"><span class="grow">${esc(v)}</span><span>${a} / ${b}</span></div>`).join("")}</div>
+  ${ng.length?`<h2>お見送りになった段階</h2><div class="box">${Object.entries(ngAt).map(([s,n])=>`<div class="li small"><span class="grow">${esc(s)}</span><span>${n}</span></div>`).join("")}</div>`:""}`
+  :`<div class="empty">エントリーするとここに集計が出ます</div>`}
+  ${DEMO?"":`<div style="text-align:center;margin-top:30px"><button class="btn small" data-act="logout">ログアウト</button></div>`}`}
+
+/* ---------- シート（入力フォーム） ---------- */
+function closeSheet(){const s=$(".sheet-bg");if(s)s.remove()}
+function sheet(html){closeSheet();const d=document.createElement("div");d.className="sheet-bg";d.innerHTML=`<div class="sheet">${html}</div>`;
+  d.addEventListener("click",e=>{if(e.target===d)closeSheet()});document.body.appendChild(d);const f=d.querySelector("input");if(f&&!f.value)setTimeout(()=>f.focus(),50)}
+function seg(name,opts,val){return`<div class="seg" data-seg="${name}">${opts.map(o=>`<button type="button" class="${o===val?"on":""}" data-v="${esc(o)}">${esc(o||"なし")}</button>`).join("")}</div>`}
+function segVal(name){const b=document.querySelector(`[data-seg="${name}"] .on`);return b?b.dataset.v:""}
+
+function jobForm(j){const INDS=[...new Set([...INDS_BASE,...S.jobs.map(x=>x.ind).filter(Boolean)])];const n=!j;j=j||{stage:"エントリー",rank:"",via:""};
+  sheet(`<form id="job-form"><h3>${n?"会社を追加":"編集"}<button type="button" class="btn" data-act="close">閉じる</button></h3>
+  <label class="f"><span>会社名 *</span><input name="name" value="${esc(j.name)}" placeholder="〇〇ホテル東京"></label>
+  <label class="f"><span>業界</span><input name="ind" value="${esc(j.ind)}" placeholder="ホテル" list="ind-dl"></label>
+  <datalist id="ind-dl">${INDS.map(x=>`<option>${esc(x)}</option>`).join("")}</datalist>
+  <div class="two"><label class="f"><span>職種</span><input name="job" value="${esc(j.job)}" placeholder="総合職・フロント" list="jobs-dl"></label>
+  <label class="f"><span>勤務地</span><input name="place" value="${esc(j.place)}" placeholder="東京"></label></div>
+  <datalist id="jobs-dl"><option>総合職</option><option>フロント</option><option>宿泊</option><option>料飲・レストラン</option><option>ブライダル</option><option>営業</option><option>コンシェルジュ</option><option>事務</option><option>企画</option><option>販売・接客</option></datalist>
+  <label class="f"><span>いまの段階</span><select name="stage">${STAGES.map(s=>`<option ${s===j.stage?"selected":""}>${s}</option>`).join("")}</select></label>
+  <div class="f"><span>志望度</span>${seg("rank",["A","B","C",""],j.rank||"")}</div>
+  <label class="f"><span>どこから応募</span><select name="via"><option value="">—</option>${VIAS.map(v=>`<option ${v===j.via?"selected":""}>${v}</option>`).join("")}</select></label>
+  <label class="f"><span>求人ページURL</span><input name="url" type="url" value="${esc(j.url)}" placeholder="https://"></label>
+  <label class="f"><span>マイページURL</span><input name="mypage" type="url" value="${esc(j.mypage)}" placeholder="https://"></label>
+  <label class="f"><span>マイページのログインID（パスワードは入れない）</span><input name="loginId" value="${esc(j.loginId)}" autocomplete="off"></label>
+  <div class="err" id="job-err"></div>
+  <div class="row-actions" style="justify-content:space-between">${n?"<span></span>":`<button type="button" class="btn danger" data-act="del">削除</button>`}<button class="btn primary" type="submit">保存</button></div>
+  <input type="hidden" name="id" value="${esc(j.id||"")}"></form>`)}
+
+function eventForm(jid,e){const n=!e;e=e||{kind:"面接",date:today(),time:"",title:"",where:""};
+  sheet(`<form id="ev-form"><h3>${n?"予定を追加":"予定を編集"}<button type="button" class="btn" data-act="close">閉じる</button></h3>
+  <div class="f"><span>種類</span>${seg("kind",KINDS,e.kind)}</div>
+  <div class="two"><label class="f"><span>日付 *</span><input name="date" type="date" value="${esc(e.date)}"></label>
+  <label class="f"><span>時間</span><input name="time" type="time" value="${esc(e.time)}"></label></div>
+  <label class="f"><span>内容</span><input name="title" value="${esc(e.title)}" placeholder="一次面接・ES提出など"></label>
+  <label class="f"><span>場所・URL</span><input name="where" value="${esc(e.where)}" placeholder="本社 / Zoom"></label>
+  <div class="err" id="ev-err"></div>
+  <div class="row-actions" style="justify-content:space-between">${n?"<span></span>":`<button type="button" class="btn danger" data-act="ev-del">削除</button>`}<button class="btn primary" type="submit">保存</button></div>
+  <input type="hidden" name="jid" value="${esc(jid)}"><input type="hidden" name="eid" value="${esc(e.id||"")}"></form>`)}
+
+/* ---------- 操作 ---------- */
+document.addEventListener("click",async ev=>{
+  const t=ev.target.closest("[data-tab],[data-filter],[data-open],[data-act],[data-ev-toggle],[data-ev-edit],[data-seg] button");if(!t)return;
+  if(t.matches("[data-seg] button")){t.parentNode.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t));return}
+  if(t.dataset.tab){S.tab=t.dataset.tab;S.open=null;try{localStorage.setItem("sk-tab",S.tab)}catch(_){}render();window.scrollTo(0,0);return}
+  if(t.dataset.filter){S.filter=t.dataset.filter;try{localStorage.setItem("sk-filter",S.filter)}catch(_){}render();return}
+  if(t.dataset.open){S.open=t.dataset.open;render();return}
+  if(t.dataset.evToggle){const[jid,eid]=t.dataset.evToggle.split("|");const j=getJob(jid);const e=j&&(j.events||[]).find(x=>x.id===eid);if(!e)return;
+    e.done=!e.done;if(e.done)addLog(j,`${e.kind}${e.title?"（"+e.title+"）":""} 済`);else j.log=(j.log||[]).filter(l=>l.text!==`${e.kind}${e.title?"（"+e.title+"）":""} 済`);
+    await save(j);return}
+  if(t.dataset.evEdit){const[jid,eid]=t.dataset.evEdit.split("|");const j=getJob(jid);eventForm(jid,(j.events||[]).find(x=>x.id===eid));return}
+  const a=t.dataset.act,j=S.open&&getJob(S.open);
+  if(a==="close")return closeSheet();
+  if(a==="new")return jobForm();
+  if(a==="back"){S.open=null;render();return}
+  if(a==="logout")return firebase.auth().signOut();
+  if(!j)return;
+  if(a==="edit")return jobForm(j);
+  if(a==="ev-new")return eventForm(j.id);
+  if(a==="advance"){const i=stageIdx(j);if(i>=STAGES.length-1)return;j.stage=STAGES[i+1];j.maxStage=Math.max(j.maxStage||0,i+1);addLog(j,`${j.stage}へ進んだ`);await save(j);toast(`${j.stage}へ`);return}
+  if(a==="end"){j.end=t.dataset.v;addLog(j,ENDS[j.end]+(j.end==="ng"?`（${j.stage}）`:""));await save(j);return}
+  if(a==="reopen"){addLog(j,`選考中に戻した（${ENDS[j.end]}を取り消し）`);delete j.end;await save(j);return}
+  if(a==="del"){if(!confirm(`「${j.name}」を削除しますか？元に戻せません。`))return;closeSheet();S.open=null;await removeJob(j.id);return}
+  if(a==="ev-del"){const eid=$("#ev-form [name=eid]").value;j.events=(j.events||[]).filter(x=>x.id!==eid);closeSheet();await save(j);return}
+});
+document.addEventListener("submit",async ev=>{const f=ev.target,fid=f.getAttribute("id");
+  if(fid==="login-form")return;
+  ev.preventDefault();const v=Object.fromEntries(new FormData(f));
+  if(fid==="job-form"){
+    if(!v.name.trim()){$("#job-err").textContent="名前を入れてください";return}
+    const old=v.id&&getJob(v.id);const j=old?{...old}:{id:uid(),created:Date.now(),events:[],log:[],memo:""};
+    ["name","ind","job","place","via","url","mypage","loginId"].forEach(k=>j[k]=(v[k]||"").trim());j.rank=segVal("rank");
+    const si=STAGES.indexOf(v.stage);
+    if(!old)addLog(j,v.stage==="気になる"?"気になるに追加":`追加（${v.stage}）`);
+    else if(old.stage!==v.stage)addLog(j,`段階を ${old.stage} → ${v.stage} に変更`);
+    j.stage=v.stage;j.maxStage=Math.max(old?old.maxStage||0:0,si);
+    closeSheet();if(!old)S.open=j.id;await save(j);if(!old)render();return}
+  if(fid==="ev-form"){
+    if(!v.date){$("#ev-err").textContent="日付を入れてください";return}
+    const j=getJob(v.jid);if(!j)return;j.events=j.events||[];
+    const e=v.eid?j.events.find(x=>x.id===v.eid):null;const data={kind:segVal("kind")||"その他",date:v.date,time:v.time,title:v.title.trim(),where:v.where.trim()};
+    if(e)Object.assign(e,data);else j.events.push({id:uid(),done:false,...data});
+    closeSheet();await save(j);return}
+});
+document.addEventListener("input",ev=>{if(ev.target.id!=="memo")return;clearTimeout(window._mt);
+  window._mt=setTimeout(async()=>{const j=getJob(S.open);if(!j)return;j.memo=ev.target.value;await save(j)},800)});
+document.addEventListener("input",ev=>{const e=ev.target.closest(".err")?null:ev.target.form&&ev.target.form.querySelector(".err");if(e)e.textContent=""});
+
+/* ---------- Googleカレンダー取り込み ---------- */
+const CAL_KW=/マイナビ|mynavi|リクナビ|キャリタス|説明会|セミナー|座談会|インターン|面接|面談|選考|適性|SPI|締切|〆切|エントリー|ES提出/i;
+const C={st:"idle",items:[],err:"",ignored:[],pick:{},at:0,auto:false};
+const calRedirect=()=>location.origin+location.pathname.replace(/index\.html$/,"");
+function calToken(){try{const t=JSON.parse(localStorage.getItem("sk-gcal")||"null");return t&&t.exp>Date.now()+60e3?t.tok:null}catch(_){return null}}
+function calAuth(silent){
+  if(!window.GOOGLE_CLIENT_ID){C.err="Google の設定（config.js の GOOGLE_CLIENT_ID）がまだです";render();return}
+  const p=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:calRedirect(),response_type:"token",
+    scope:"https://www.googleapis.com/auth/calendar.events.readonly",include_granted_scopes:"true",state:silent?"cal-silent":"cal",login_hint:OWNER_EMAIL});
+  if(silent)p.set("prompt","none");
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?"+p}
+// Google から戻ってきたとき（URL の # にトークンが付いている）
+function calFromHash(){
+  if(!/state=cal/.test(location.hash))return false;
+  const h=new URLSearchParams(location.hash.slice(1));history.replaceState(null,"",location.pathname+location.search);
+  S.tab="plan";
+  if(h.get("access_token")){try{localStorage.setItem("sk-gcal",JSON.stringify({tok:h.get("access_token"),exp:Date.now()+(+h.get("expires_in")||3600)*1000}));localStorage.setItem("sk-gcal-ok","1")}catch(_){}C.auto=true}
+  else if(h.get("state")==="cal-silent"){calAuth(false);return true}
+  else C.err="Googleカレンダーに接続できませんでした（"+(h.get("error")||"")+"）";
+  return false}
+const calNormName=s=>String(s||"").replace(/株式会社|（株）|\(株\)|有限会社|[\s　]/g,"").toLowerCase();
+function calMatch(it){const t=calNormName(it.title+" "+it.desc);return S.jobs.find(j=>{const n=calNormName(j.name);return n.length>=2&&t.includes(n)})}
+function calGuessName(t){return(t.replace(/【[^】]*】|\[[^\]]*\]|［[^］]*］|＜[^＞]*＞|<[^>]*>/g," ")
+  .replace(/株式会社|（株）|\(株\)|会社説明会|説明会|セミナー|座談会|インターンシップ|インターン|WEB|Web|オンライン|online|一次|二次|三次|最終|面接|面談|選考会?|予約|マイナビ\d*|リクナビ\d*|の?ご案内|のお知らせ|[・：:｜|]/gi," ")
+  .replace(/\s+/g," ").trim().split(" ")[0])||""}
+function calGuessKind(t){return/面接|面談|選考会/.test(t)?"面接":/適性|SPI|テスト|筆記|玉手箱/i.test(t)?"テスト":/締切|〆切|期限/.test(t)?"締切":/説明会|セミナー|座談会|インターン/.test(t)?"説明会":"その他"}
+function calNorm(e){const s=e.start||{};const dt=s.dateTime?new Date(s.dateTime):null;
+  return{gid:e.id,title:(e.summary||"").trim(),date:dt?ymd(dt):s.date,time:dt?`${pad(dt.getHours())}:${pad(dt.getMinutes())}`:"",where:(e.location||e.hangoutLink||"").trim(),desc:e.description||""}}
+function calImported(){const m=new Map();S.jobs.forEach(j=>(j.events||[]).forEach(ev=>{if(ev.gid)m.set(ev.gid,[j,ev])}));return m}
+function calCandidates(){const imp=calImported(),t=today();
+  return C.items.filter(it=>it.date>=t&&!imp.has(it.gid)&&!C.ignored.includes(it.gid)&&(CAL_KW.test(it.title+" "+it.desc)||calMatch(it)))}
+async function calFetch(){
+  C.at=Date.now();C.err="";
+  if(DEMO){C.items=demoCal();C.st="done";render();return}
+  const tok=calToken();if(!tok){let ok=false;try{ok=localStorage.getItem("sk-gcal-ok")==="1"}catch(_){}calAuth(ok);return}
+  C.st="loading";render();
+  try{
+    const p=new URLSearchParams({timeMin:new Date(Date.now()-14*864e5).toISOString(),timeMax:new Date(Date.now()+150*864e5).toISOString(),singleEvents:"true",orderBy:"startTime",maxResults:"250"});
+    const r=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?"+p,{headers:{Authorization:"Bearer "+tok}});
+    if(r.status===401){try{localStorage.removeItem("sk-gcal")}catch(_){}calAuth(true);return}
+    if(!r.ok)throw new Error(r.status+" "+(await r.text()).slice(0,160));
+    const d=await r.json();
+    try{const m=await db.collection("sk_meta").doc("cal").get();C.ignored=(m.exists&&m.data().ignored)||[]}catch(_){}
+    C.items=(d.items||[]).filter(e=>e.status!=="cancelled").map(calNorm);
+    // 取り込み済みの予定の日時がカレンダー側で変わっていたら合わせる
+    const imp=calImported(),changed=new Set();
+    C.items.forEach(it=>{const x=imp.get(it.gid);if(x&&(x[1].date!==it.date||x[1].time!==it.time)){x[1].date=it.date;x[1].time=it.time;changed.add(x[0])}});
+    for(const j of changed){addLog(j,"カレンダーの変更に合わせて日時を更新");await save(j)}
+    C.st="done";
+  }catch(e){C.st="idle";C.err="カレンダーを読み込めません："+e.message}
+  render()}
+function calBox(){
+  const connected=DEMO||!!calToken()||(()=>{try{return localStorage.getItem("sk-gcal-ok")==="1"}catch(_){return false}})();
+  let h=`<div class="box" style="padding:10px 12px;margin-bottom:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <span class="small"><b style="font-weight:600">Googleカレンダー</b>${C.st==="done"?` <span class="muted">${pad(new Date(C.at).getHours())}:${pad(new Date(C.at).getMinutes())} 確認</span>`:""}</span>
+    <button class="btn small" data-cal="fetch" style="padding:4px 12px">${C.st==="loading"?"読み込み中…":connected?"新しい予定を確認":"連携する"}</button></div>`;
+  if(C.err)h+=`<div class="err" style="margin-top:6px">${esc(C.err)}</div>`;
+  if(C.st==="done"){const cs=calCandidates();
+    h+=cs.length?`<div class="small muted" style="margin:6px 0 0">就活っぽい予定が ${cs.length} 件あります</div>`+cs.map(calItem).join("")
+      :`<div class="small muted" style="margin-top:6px">取り込んでいない就活の予定はありません</div>`}
+  return h+`</div>`}
+function calItem(it){
+  const m=calMatch(it),pk=C.pick[it.gid]||(C.pick[it.gid]={co:m?m.id:"__new",name:calGuessName(it.title),kind:calGuessKind(it.title)});
+  const opts=S.jobs.slice().sort((a,b)=>a.name.localeCompare(b.name,"ja")).map(j=>`<option value="${j.id}" ${pk.co===j.id?"selected":""}>${esc(j.name)}</option>`).join("");
+  return`<div class="li" style="display:block"><div><span class="pill ${KIND_CLS[pk.kind]||""}">${esc(pk.kind)}</span> ${esc(it.title||"（タイトルなし）")}</div>
+  <div class="small muted">${fmtDay(it.date)}${it.time?" "+it.time:""}${it.where?" · "+esc(it.where):""}</div>
+  <div class="calsel"><select data-cal-kind="${esc(it.gid)}">${KINDS.map(k=>`<option ${k===pk.kind?"selected":""}>${k}</option>`).join("")}</select>
+  <select data-cal-co="${esc(it.gid)}"><option value="__new" ${pk.co==="__new"?"selected":""}>＋ 新しい会社</option>${opts}</select></div>
+  ${pk.co==="__new"?`<div class="calsel"><input data-cal-name="${esc(it.gid)}" value="${esc(pk.name)}" placeholder="会社名"></div>`:""}
+  <div class="row-actions" style="margin:8px 0 2px"><button class="btn primary small" data-cal-add="${esc(it.gid)}" style="padding:4px 14px">取り込む</button><button class="btn small" data-cal-ign="${esc(it.gid)}" style="padding:4px 14px">関係ない</button></div></div>`}
+async function calImport(gid){
+  const it=C.items.find(x=>x.gid===gid);if(!it)return;const pk=C.pick[gid];
+  let j=pk.co!=="__new"?getJob(pk.co):null;
+  if(!j){const name=(pk.name||"").trim();if(!name){toast("会社名を入れてください");return}
+    const src=it.title+" "+it.desc;
+    j={id:uid(),created:Date.now(),name,ind:"",job:"",place:"",via:/マイナビ|mynavi/i.test(src)?"マイナビ":/リクナビ/.test(src)?"リクナビ":"",rank:"",stage:"エントリー",maxStage:1,events:[],log:[],memo:""};
+    addLog(j,"カレンダーから追加")}
+  j.events=j.events||[];
+  j.events.push({id:uid(),gid,kind:pk.kind,date:it.date,time:it.time,title:it.title,where:it.where,done:false});
+  if(pk.kind==="説明会"&&stageIdx(j)<2&&!isEnded(j)){j.stage="説明会";j.maxStage=Math.max(j.maxStage||0,2);addLog(j,"説明会へ進んだ（カレンダーから）")}
+  delete C.pick[gid];await save(j);toast(`${j.name} に追加`);render()}
+async function calIgnore(gid){C.ignored.push(gid);C.ignored=C.ignored.slice(-500);
+  if(!DEMO)try{await db.collection("sk_meta").doc("cal").set({ignored:C.ignored})}catch(_){}
+  render()}
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-cal],[data-cal-add],[data-cal-ign]");if(!t)return;
+  if(t.dataset.cal==="fetch"){if(C.st!=="loading")calFetch();return}
+  if(t.dataset.calAdd)return calImport(t.dataset.calAdd);
+  if(t.dataset.calIgn)return calIgnore(t.dataset.calIgn)});
+document.addEventListener("change",ev=>{const t=ev.target;
+  if(t.dataset.calCo){C.pick[t.dataset.calCo].co=t.value;render()}
+  if(t.dataset.calKind){C.pick[t.dataset.calKind].kind=t.value;render()}});
+document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset.calName)C.pick[t.dataset.calName].name=t.value});
+function demoCal(){const d=n=>ymd(new Date(Date.now()+n*864e5));
+  return[{gid:"g1",title:"【マイナビ】みなとベイホテル 会社説明会",date:d(5),time:"10:00",where:"オンライン",desc:""},
+    {gid:"g2",title:"【マイナビ2028】東京エアサービス株式会社 WEB説明会",date:d(7),time:"13:30",where:"Zoom",desc:""},
+    {gid:"g3",title:"歯医者",date:d(2),time:"18:00",where:"",desc:""},
+    {gid:"g4",title:"[リクナビ] 株式会社さくら不動産 一次面接",date:d(9),time:"15:00",where:"本社",desc:""}]}
+
+/* ---------- ログイン・起動 ---------- */
+function loginHTML(msg){return`<form class="login" id="login-form" autocomplete="on">
+  <img src="icon-512.png" alt=""><h1 style="justify-content:center">就活ノート</h1>
+  <div class="small muted">衣帽間と同じアカウントでログイン</div>
+  <input type="email" id="lg-email" placeholder="メールアドレス" autocomplete="username" required>
+  <input type="password" id="lg-pass" placeholder="パスワード" autocomplete="current-password" required>
+  <button class="btn primary" type="submit" id="lg-btn" style="margin-top:6px;padding:9px 30px">ログイン</button>
+  <div class="small err" id="lg-msg" style="margin-top:8px">${esc(msg||"")}</div></form>`}
+document.addEventListener("submit",async e=>{if(e.target.id!=="login-form")return;e.preventDefault();
+  const m=$("#lg-msg"),b=$("#lg-btn");b.disabled=true;m.textContent="ログイン中…";
+  try{await firebase.auth().signInWithEmailAndPassword($("#lg-email").value.trim(),$("#lg-pass").value)}
+  catch(err){const c=err&&err.code||"";m.textContent=c.includes("invalid")||c.includes("wrong")||c.includes("user-not-found")?"メールかパスワードが違います":c.includes("network")?"ネットにつながりません":"ログインできません："+(err.message||c);b.disabled=false}});
+
+function demoData(){const d=n=>ymd(new Date(Date.now()+n*864e5));
+  return[{id:"a",name:"みなとベイホテル",ind:"ホテル",job:"総合職",place:"横浜",via:"マイナビ",rank:"A",stage:"二次面接",maxStage:6,created:Date.now()-20*864e5,memo:"一次：志望動機、アルバイト経験、日本で働きたい理由。",
+    events:[{id:"e1",kind:"面接",date:d(1),time:"14:00",title:"二次面接",where:"本社",done:false}],log:[{d:d(-18),text:"追加（エントリー）"},{d:d(-6),text:"二次面接へ進んだ"}]},
+   {id:"b",name:"青葉リゾート",ind:"ホテル",job:"フロント",place:"箱根",via:"企業HP",rank:"B",stage:"適性検査",maxStage:4,created:Date.now()-10*864e5,
+    events:[{id:"e2",kind:"テスト",date:d(3),time:"",title:"SPI",where:"自宅",done:false}],log:[{d:d(-10),text:"追加（エントリー）"}]},
+   {id:"c",name:"北斗グランドホテル",ind:"ホテル",job:"料飲・レストラン",place:"東京",via:"リクナビ",rank:"A",stage:"ES",maxStage:3,created:Date.now()-12*864e5,events:[],log:[{d:d(-8),text:"ES へ進んだ"}]},
+   {id:"d",name:"さくら旅行",ind:"旅行",job:"宿泊",place:"京都",via:"合同説明会",rank:"C",stage:"気になる",maxStage:0,created:Date.now()-3*864e5,
+    events:[{id:"e3",kind:"締切",date:d(0),time:"23:59",title:"エントリー締切",where:"",done:false}],log:[]}]}
+
+function start(){
+  if(DEMO){S.user={email:"demo"};S.jobs=demoData();S.loaded=true;render();return}
+  if(!window.firebase||!window.FIREBASE_CONFIG){$("#app").innerHTML='<div class="empty">Firebase を読み込めません。ネットを確認してください。</div>';return}
+  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();
+  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(_){}
+  let unsub=null;
+  firebase.auth().onAuthStateChanged(user=>{
+    if(unsub){unsub();unsub=null}
+    S.user=null;S.loaded=false;S.jobs=[];
+    if(!user){$("#tabs").hidden=true;$("#app").innerHTML=loginHTML();return}
+    if((user.email||"").toLowerCase()!==OWNER_EMAIL){$("#tabs").hidden=true;$("#app").innerHTML=loginHTML("このアカウントでは使えません");firebase.auth().signOut();return}
+    S.user=user;render();
+    unsub=db.collection("sk_jobs").onSnapshot(s=>{S.jobs=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded=true;
+      const typing=document.activeElement&&document.activeElement.id==="memo";if(!$(".sheet-bg")&&!typing)render()},
+      err=>{$("#app").innerHTML=`<div class="empty">読み込めません：${esc(err.message)}</div>`});
+  });
+}
+calFromHash();
+start();
+if("serviceWorker" in navigator&&!DEMO&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
