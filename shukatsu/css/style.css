@@ -78,8 +78,14 @@ kbd {
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
 .brand-mark {
-  width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center;
-  background: var(--ink); color: var(--accent); font-weight: 700; font-size: 16px;
+  position: relative; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center;
+  background: var(--panel); color: var(--ink); font-weight: 600; font-size: 14px; line-height: 1; padding-bottom: 5px;
+  border: 1px solid var(--line-2); box-shadow: var(--shadow);
+}
+/* 金黄色短横：呼应强调色，保持克制 */
+.brand-mark::after {
+  content: ""; position: absolute; left: 50%; bottom: 5px; width: 12px; height: 2px;
+  margin-left: -6px; border-radius: 1px; background: var(--accent);
 }
 .brand b { display: block; font-size: 14px; }
 .brand small { color: var(--ink-3); font-size: 11px; letter-spacing: .04em; }
