@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>就活工作台 · 投递进度与日程</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='.5' y='.5' width='31' height='31' rx='7' fill='%23EFEBE6' stroke='%23252219' stroke-opacity='.25'/%3E%3Ctext x='16' y='20' font-size='15' font-weight='600' text-anchor='middle' fill='%23252219' font-family='sans-serif'%3E就%3C/text%3E%3Crect x='11' y='24.5' width='10' height='2' rx='1' fill='%23F2CF4D'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/chart.umd.min.js" defer></script>
+  <script src="vendor/xlsx.full.min.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- 通过 file:// 直接打开时，ES Module 会被浏览器拦截：给出明确提示 -->
+  <div id="bootError" class="boot-error" hidden>
+    <b>页面脚本未能加载。</b>
+    ES Modules 需要通过本地服务器访问：在本目录运行 <code>python3 -m http.server 8417</code>（或双击 <code>start.command</code> / <code>start.bat</code>），然后打开
+    <code>http://localhost:8417</code>。
+  </div>
+  <script>
+    setTimeout(function () {
+      if (!window.__appBooted) document.getElementById('bootError').hidden = false;
+    }, 1500);
+  </script>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">就</span>
+      <div><b>就活工作台</b><small>Shukatsu Desk</small></div>
+    </div>
+
+    <nav class="nav" aria-label="页面导航">
+      <a href="#overview" class="is-active"><i>01</i>概览</a>
+      <a href="#schedule"><i>02</i>日程</a>
+      <a href="#companies"><i>03</i>企业进度</a>
+      <a href="#stats"><i>04</i>统计</a>
+    </nav>
+
+    <div class="side-block">
+      <div class="side-label">年度归档</div>
+      <ul class="years" id="yearList"></ul>
+      <button type="button" class="side-btn" id="addYearBtn">＋ 新建年度</button>
+    </div>
+
+    <div class="side-block">
+      <div class="side-label">到期提醒</div>
+      <label class="switch">
+        <input type="checkbox" id="notifyToggle">
+        <span class="switch-track"></span>
+        <span id="notifyLabel">浏览器通知</span>
+      </label>
+    </div>
+
+    <div class="side-foot">
+      <div class="side-label">快捷键</div>
+      <dl class="keys">
+        <dt><kbd>N</kbd></dt><dd>新建日程</dd>
+        <dt><kbd>C</kbd></dt><dd>新建企业</dd>
+        <dt><kbd>/</kbd></dt><dd>搜索企业</dd>
+        <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>切换月份</dd>
+        <dt><kbd>T</kbd></dt><dd>回到今天</dd>
+      </dl>
+      <p class="saved" id="savedAt">数据仅保存在本浏览器</p>
+      <button type="button" class="side-btn danger" id="clearYearBtn">清空本年度数据…</button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar" id="overview">
+      <div class="title">
+        <h1><span class="mono" id="yearTitle">2027</span> 年度 · 投递进度与日程</h1>
+        <p class="today mono" id="todayLabel"></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="exportJsonBtn" title="下载全部年度数据的 JSON 备份">⤓ 导出 JSON 备份</button>
+        <button type="button" class="btn" id="importJsonBtn" title="从 JSON 备份恢复">⤒ 导入恢复</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <button type="button" class="btn" data-act="new-company">＋ 企业</button>
+        <button type="button" class="btn btn-primary" data-act="new-event">＋ 新建日程</button>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpis" aria-label="概览指标"></section>
+
+    <section class="core" id="schedule">
+      <div class="panel cal-panel">
+        <div class="panel-head">
+          <div class="cal-nav">
+            <button type="button" class="icon-btn" id="prevMonth" aria-label="上个月">‹</button>
+            <h2 class="mono" id="monthLabel"></h2>
+            <button type="button" class="icon-btn" id="nextMonth" aria-label="下个月">›</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="todayBtn">今天</button>
+          </div>
+          <div class="legend" aria-label="图例">
+            <span><i class="dot t-deadline"></i>ES締切</span>
+            <span><i class="dot t-seminar"></i>说明会</span>
+            <span><i class="dot t-test"></i>笔试</span>
+            <span><i class="dot t-interview"></i>面试</span>
+          </div>
+        </div>
+        <div id="calendar" class="calendar"></div>
+        <div id="dayPanel" class="day-panel"></div>
+      </div>
+
+      <div class="panel agenda-panel">
+        <div class="panel-head">
+          <h2>近期截止与待办</h2>
+          <div class="seg" role="group" aria-label="时间范围">
+            <button type="button" data-range="7">7天</button>
+            <button type="button" data-range="14">14天</button>
+            <button type="button" data-range="30">30天</button>
+          </div>
+        </div>
+        <div class="agenda-tools">
+          <label class="mini-check"><input type="checkbox" id="showDone"> 显示已完成</label>
+          <span class="muted" id="agendaHint">勾选即完成 · 点击条目编辑</span>
+        </div>
+        <div id="agenda" class="agenda"></div>
+      </div>
+    </section>
+
+    <section class="panel companies" id="companies">
+      <div class="panel-head">
+        <h2>企业投递进度</h2>
+        <div class="toolbar">
+          <div class="search">
+            <input type="search" id="searchInput" placeholder="搜索企业 / 岗位 / 备注　/" aria-label="关键词搜索">
+          </div>
+          <select id="industryFilter" aria-label="行业筛选"></select>
+          <div class="seg" role="group" aria-label="视图">
+            <button type="button" data-view="list">列表</button>
+            <button type="button" data-view="board">看板</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="exportXlsxBtn" title="企业进度 / 日程 / 阶段统计 三个 Sheet">⤓ 导出 Excel</button>
+        </div>
+      </div>
+      <div class="stage-chips" id="stageChips" role="group" aria-label="按选考阶段筛选"></div>
+      <div id="companyView"></div>
+    </section>
+
+    <details class="panel stats" id="stats">
+      <summary>
+        <h2>选考阶段统计</h2>
+        <span class="stats-summary" id="statsSummary"></span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </summary>
+      <div class="stats-body">
+        <figure>
+          <figcaption>转化漏斗 <small>曾到达该阶段的企业数 · 环比转化率</small></figcaption>
+          <div class="chart-box"><canvas id="funnelChart" role="img" aria-label="各选考阶段累计到达企业数"></canvas></div>
+        </figure>
+        <figure>
+          <figcaption>当前阶段分布 <small>各企业目前所处阶段</small></figcaption>
+          <div class="chart-box"><canvas id="distChart" role="img" aria-label="当前各阶段企业数"></canvas></div>
+        </figure>
+        <details class="stats-table">
+          <summary>查看数据表</summary>
+          <div id="statsTable"></div>
+        </details>
+      </div>
+    </details>
+  </main>
+
+  <!-- 日程表单 -->
+  <dialog id="eventDialog" class="dialog">
+    <form method="dialog" id="eventForm" autocomplete="off">
+      <header><h3 id="eventDialogTitle">新建日程</h3><button type="button" class="icon-btn" data-close aria-label="关闭">✕</button></header>
+      <input type="hidden" name="id">
+      <div class="field">
+        <span class="field-label">类型</span>
+        <div class="seg seg-wide" id="eventTypeSeg" role="radiogroup"></div>
+        <input type="hidden" name="type">
+      </div>
+      <div class="grid-2">
+        <label class="field"><span class="field-label">日期 *</span><input type="date" name="date" required></label>
+        <label class="field"><span class="field-label">时间 <small>留空 = 全天</small></span><input type="time" name="time"></label>
+      </div>
+      <label class="field"><span class="field-label">关联企业</span><select name="companyId"></select></label>
+      <label class="field"><span class="field-label">内容 *</span><input name="title" required placeholder="如：ES 締切 / 一面（Zoom）/ 会社説明会"></label>
+      <label class="field"><span class="field-label">地点 / 会议链接</span><input name="location" placeholder="本社 12F 或 https://zoom.us/..."></label>
+      <label class="field"><span class="field-label">备注</span><textarea name="note" rows="2"></textarea></label>
+      <label class="mini-check"><input type="checkbox" name="done"> 已完成</label>
+      <footer>
+        <button type="button" class="btn btn-ghost danger" id="deleteEventBtn">删除</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>取消</button>
+        <button type="submit" class="btn btn-primary">保存 <kbd>⌘↵</kbd></button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 企业表单 -->
+  <dialog id="companyDialog" class="dialog dialog-wide">
+    <form method="dialog" id="companyForm" autocomplete="off">
+      <header><h3 id="companyDialogTitle">新建企业</h3><button type="button" class="icon-btn" data-close aria-label="关闭">✕</button></header>
+      <input type="hidden" name="id">
+      <div class="grid-2">
+        <label class="field"><span class="field-label">企业名称 *</span><input name="name" required></label>
+        <label class="field"><span class="field-label">行业</span><input name="industry" list="industryList" placeholder="酒店 / 金融 / 财务…"></label>
+      </div>
+      <datalist id="industryList"></datalist>
+      <div class="grid-2">
+        <label class="field"><span class="field-label">岗位方向</span><input name="role" placeholder="总合职 / 经理・财务…"></label>
+        <div class="grid-2">
+          <label class="field"><span class="field-label">选考阶段</span><select name="stage"></select></label>
+          <label class="field"><span class="field-label">志望度</span><select name="priority"></select></label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <label class="field"><span class="field-label">マイページ（MyPage）链接</span><input name="mypageUrl" type="url" inputmode="url" placeholder="https://"></label>
+        <label class="field"><span class="field-label">登录ID备注 <small>勿填密码</small></span><input name="loginId" placeholder="ID / 注册邮箱"></label>
+      </div>
+      <label class="field"><span class="field-label">本地简历/ES 文件路径</span><input name="filePath" placeholder="~/就活/ES/企业名_ES.docx（仅保存路径）"></label>
+      <label class="field"><span class="field-label">备注</span><textarea name="memo" rows="2" placeholder="面试复盘、联系人、待办…"></textarea></label>
+
+      <div class="linked" id="linkedEvents"></div>
+
+      <footer>
+        <button type="button" class="btn btn-ghost danger" id="deleteCompanyBtn">删除</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>取消</button>
+        <button type="submit" class="btn btn-primary">保存 <kbd>⌘↵</kbd></button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 导入确认 -->
+  <dialog id="importDialog" class="dialog">
+    <form method="dialog">
+      <header><h3>导入恢复</h3><button type="button" class="icon-btn" data-close aria-label="关闭">✕</button></header>
+      <div id="importSummary" class="import-summary"></div>
+      <footer>
+        <button type="button" class="btn" data-close>取消</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="importMergeBtn" title="按 ID 合并，备份中的条目覆盖同 ID 条目">合并导入</button>
+        <button type="button" class="btn btn-primary" id="importReplaceBtn">覆盖对应年度</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>
